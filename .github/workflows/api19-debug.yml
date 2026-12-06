@@ -1,0 +1,48 @@
+name: API19 Debug Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Version name"
+        required: false
+        default: "0.1.0-api19"
+
+permissions:
+  contents: read
+
+jobs:
+  build-kitkat-debug:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: blbl-api19
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+          cache: "gradle"
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x ./gradlew
+
+      - name: Build kitkat debug APK
+        run: |
+          ./gradlew :app:assembleKitkatDebug \
+            -PversionName=${{ inputs.version_name }} \
+            -PversionCode=${{ github.run_number }} \
+            --stacktrace
+
+      - name: Show outputs
+        if: always()
+        run: |
+          find app/build/outputs -name "*.apk" -exec ls -lh {} \; || true
+
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: blbl-api19-kitkat-debug
+          path: app/build/outputs/apk/kitkat/debug/*.apk
+          retention-days: 7
